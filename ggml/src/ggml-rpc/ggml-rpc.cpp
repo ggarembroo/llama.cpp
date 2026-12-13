@@ -1536,6 +1536,10 @@ static bool rpc_check_region(const char * func, const ggml_tensor * tensor, uint
     }
     const uint64_t span   = (n_copies - 1)*stride + size;
     const uint64_t nbytes = ggml_nbytes(tensor);
+    if (nbytes == SIZE_MAX) {
+        LOG_ERROR("[%s] tensor '%s' size overflows\n", func, tensor->name);
+        return false;
+    }
     if (offset > nbytes || span > nbytes - offset) {
         LOG_ERROR("[%s] region (offset=%" PRIu64 ", span=%" PRIu64 ") out of tensor '%s' bounds (%" PRIu64 ")\n",
                   func, offset, span, tensor->name, nbytes);

@@ -589,8 +589,10 @@ extern "C" {
 
     GGML_API int64_t ggml_nelements (const struct ggml_tensor * tensor);
     GGML_API int64_t ggml_nrows     (const struct ggml_tensor * tensor);
+    // SIZE_MAX if the strided size calculation overflows
     GGML_API size_t  ggml_nbytes    (const struct ggml_tensor * tensor);
-    GGML_API size_t  ggml_nbytes_pad(const struct ggml_tensor * tensor); // same as ggml_nbytes() but padded to GGML_MEM_ALIGN
+    // same as ggml_nbytes(), padded to GGML_MEM_ALIGN; SIZE_MAX if the size overflows
+    GGML_API size_t  ggml_nbytes_pad(const struct ggml_tensor * tensor);
 
     GGML_API int64_t ggml_blck_size(enum ggml_type type);
     GGML_API size_t  ggml_type_size(enum ggml_type type);             // size in bytes for all elements in a block
