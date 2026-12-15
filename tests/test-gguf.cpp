@@ -55,6 +55,7 @@ enum handcrafted_file_type {
     HANDCRAFTED_DATA_BAD_ALIGN             =  15 + offset_has_data,
     HANDCRAFTED_DATA_INCONSISTENT_ALIGN    =  20 + offset_has_data,
     HANDCRAFTED_DATA_MEM_SIZE_OVERFLOW     =  30 + offset_has_data,
+    HANDCRAFTED_DATA_SIZE_EXCEEDS_FILE     =  35 + offset_has_data,
     HANDCRAFTED_DATA_SUCCESS               = 800 + offset_has_data,
     HANDCRAFTED_DATA_CUSTOM_ALIGN          = 810 + offset_has_data,
 };
@@ -98,6 +99,7 @@ static std::string handcrafted_file_type_name(const enum handcrafted_file_type h
         case HANDCRAFTED_DATA_BAD_ALIGN:             return "DATA_BAD_ALIGN";
         case HANDCRAFTED_DATA_INCONSISTENT_ALIGN:    return "DATA_INCONSISTENT_ALIGN";
         case HANDCRAFTED_DATA_MEM_SIZE_OVERFLOW:     return "DATA_MEM_SIZE_OVERFLOW";
+        case HANDCRAFTED_DATA_SIZE_EXCEEDS_FILE:     return "DATA_SIZE_EXCEEDS_FILE";
         case HANDCRAFTED_DATA_SUCCESS:               return "DATA_SUCCESS";
         case HANDCRAFTED_DATA_CUSTOM_ALIGN:          return "DATA_CUSTOM_ALIGN";
     }
@@ -254,6 +256,13 @@ static FILE * get_handcrafted_file(const unsigned int seed, const enum handcraft
 
         tensor_configs[0] = { GGML_TYPE_I8, { 0x7FFFFFFFFFFFFFC0, 1, 1, 1 } };
         tensor_configs[1] = { GGML_TYPE_I8, { 0x7FFFFFFFFFFFFFC0, 1, 1, 1 } };
+    }
+
+    if (hft == HANDCRAFTED_DATA_SIZE_EXCEEDS_FILE) {
+        tensor_configs.resize(1);
+        // Q8_0 with ne[0] just above 2^64 / type_size. The old multiply-before-divide
+        // ggml_nbytes() wrapped this to 26 bytes while the real size is ~576 PB.
+        tensor_configs[0] = { GGML_TYPE_Q8_0, { INT64_C(542551296285575072), 1, 1, 1 } };
     }
 
     if (hft == HANDCRAFTED_TENSORS_NBYTES_PAD_WRAP) {
@@ -500,6 +509,10 @@ static FILE * get_handcrafted_file(const unsigned int seed, const enum handcraft
         }
         if (hft == HANDCRAFTED_DATA_MEM_SIZE_OVERFLOW) {
             nbytes = 32;
+        }
+        if (hft == HANDCRAFTED_DATA_SIZE_EXCEEDS_FILE) {
+            // only write a small data section; the tensor metadata claims ~576 PB
+            nbytes = 64;
         }
         for (uint64_t i = 0; i < nbytes; ++i) {
             const uint8_t random_byte = i % 256;
@@ -808,6 +821,7 @@ static std::pair<int, int> test_handcrafted_file(const unsigned int seed) {
         HANDCRAFTED_DATA_BAD_ALIGN,
         HANDCRAFTED_DATA_INCONSISTENT_ALIGN,
         HANDCRAFTED_DATA_MEM_SIZE_OVERFLOW,
+        HANDCRAFTED_DATA_SIZE_EXCEEDS_FILE,
         HANDCRAFTED_DATA_SUCCESS,
         HANDCRAFTED_DATA_CUSTOM_ALIGN,
     };

@@ -1337,7 +1337,7 @@ size_t ggml_nbytes(const struct ggml_tensor * tensor) {
         if (tensor->nb[0] != 0 && nblocks > SIZE_MAX/tensor->nb[0]) {
             return SIZE_MAX;
         }
-        nbytes = nblocks*tensor->nb[0] + (size_t) (tensor->ne[0] % (int64_t) blck_size)*tensor->nb[0]/blck_size;
+        nbytes = nblocks*tensor->nb[0];
         for (int i = 1; i < GGML_MAX_DIMS; ++i) {
             nbytes += (tensor->ne[i] - 1)*tensor->nb[i];
         }
@@ -1373,7 +1373,7 @@ size_t ggml_row_size(enum ggml_type type, int64_t ne) {
     if (type_size != 0 && nblocks > SIZE_MAX/type_size) {
         return SIZE_MAX;
     }
-    return nblocks*type_size + (size_t) (ne % ggml_blck_size(type))*type_size/blck_size;
+    return nblocks*type_size;
 }
 
 const char * ggml_type_name(enum ggml_type type) {
